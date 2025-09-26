@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高级互动寻宝大冒险</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f1b3a, #2a3f5f, #4a6583);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(10, 20, 40, 0.85);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+            margin-top: 20px;
+            border: 2px solid #fdbb2d;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 15px;
+            border-bottom: 2px solid #fdbb2d;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 0 3px 8px rgba(0, 0, 0, 0.7);
+            color: #fdbb2d;
+            background: linear-gradient(45deg, #fdbb2d, #ff8c00, #fdbb2d);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+        
+        .game-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+        }
+        
+        .map-container {
+            flex: 3;
+            min-width: 500px;
+            background: #0a1931;
+            border-radius: 15px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            min-height: 600px;
+            border: 2px solid #1e3a5f;
+        }
+        
+        .map-title {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            color: #fdbb2d;
+        }
+        
+        .interactive-map {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background: url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80') no-repeat center center;
+            background-size: cover;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .location-node {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(21, 38, 66, 0.8);
+            border: 3px solid #2a4a7a;
+            z-index: 10;
+        }
+        
+        .location-node:hover {
+            transform: scale(1.1);
+            border-color: #fdbb2d;
+        }
+        
+        .location-node.active {
+            border-color: #fdbb2d;
+            box-shadow: 0 0 15px rgba(253, 187, 45, 0.7);
+            animation: pulse 2s infinite;
+        }
+        
+        .location-node.visited {
+            border-color: #2ecc71;
+            background: rgba(46, 204, 113, 0.2);
+        }
+        
+        .location-node.available {
+            border-color: #3498db;
+            background: rgba(52, 152, 219, 0.2);
+            cursor: pointer;
+        }
+        
+        .location-node.completed {
+            border-color: #9b59b6;
+            background: rgba(155, 89, 182, 0.2);
+        }
+        
+        .location-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .location-name {
+            font-size: 0.7rem;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .path {
+            position: absolute;
+            height: 4px;
+            background: #fdbb2d;
+            transform-origin: 0 0;
+            z-index: 5;
+            opacity: 0.5;
+        }
+        
+        .path.active {
+            opacity: 1;
+            animation: pathGlow 2s infinite;
+        }
+        
+        @keyframes pathGlow {
+            0%, 100% { box-shadow: 0 0 5px #fdbb2d; }
+            50% { box-shadow: 0 0 15px #fdbb2d; }
+        }
+        
+        .adventurer {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: #fdbb2d;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            z-index: 15;
+            transition: all 2s ease;
+            box-shadow: 0 0 10px rgba(253, 187, 45, 0.8);
+        }
+        
+        .controls {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .stats-container {
+            background: #152642;
+            border-radius: 15px;
+            padding: 20px;
+            border: 2px solid #2a4a7a;
+        }
+        
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            color: #fdbb2d;
+        }
+        
+        .skill-bar {
+            height: 20px;
+            background: #1e3a5f;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        
+        .skill-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #fdbb2d, #ff8c00);
+            border-radius: 10px;
+            width: 100%;
+            transition: width 0.5s ease;
+        }
+        
+        .action-container {
+            background: #152642;
+            border-radius: 15px;
+            padding: 20px;
+            border: 2px solid #2a4a7a;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .action-title {
+            margin-bottom: 15px;
+            color: #fdbb2d;
+            text-align: center;
+        }
+        
+        .action-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .action-button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #fdbb2d, #ff8c00);
+            color: #1a2a6c;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            max-width: 200px;
+            text-align: center;
+        }
+        
+        .action-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .action-button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .minigame-container {
+            width: 100%;
+            height: 150px;
+            background: #0a1931;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #2a4a7a;
+        }
+        
+        .obstacle {
+            position: absolute;
+            background: #e74c3c;
+            border-radius: 5px;
+        }
+        
+        .player-avatar {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: #3498db;
+            border-radius: 50%;
+            bottom: 10px;
+            left: 50px;
+            z-index: 10;
+            transition: all 0.1s ease;
+        }
+        
+        .log-container {
+            background: #152642;
+            border-radius: 15px;
+            padding: 20px;
+            flex-grow: 1;
+            overflow-y: auto;
+            max-height: 200px;
+            border: 2px solid #2a4a7a;
+        }
+        
+        .log {
+            font-family: 'Courier New', monospace;
+            line-height: 1.6;
+            font-size: 0.9rem;
+        }
+        
+        .log-entry {
+            margin-bottom: 10px;
+            padding: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.08);
+            animation: fadeIn 0.5s ease;
+            border-left: 3px solid #fdbb2d;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .decision-container {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .decision-option {
+            padding: 10px 20px;
+            background: #2a4a7a;
+            border: 2px solid #3a5a8a;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            flex: 1;
+        }
+        
+        .decision-option:hover {
+            background: #3a5a9a;
+            border-color: #fdbb2d;
+        }
+        
+        .puzzle-progress {
+            width: 100%;
+            background: #1e3a5f;
+            border-radius: 10px;
+            height: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        
+        .puzzle-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #9b59b6, #8e44ad);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .success-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 20, 40, 0.95);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        
+        .success-title {
+            font-size: 3rem;
+            color: #fdbb2d;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .treasure-img {
+            font-size: 120px;
+            margin: 20px 0;
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        @media (max-width: 1100px) {
+            .game-area {
+                flex-direction: column;
+            }
+            
+            .map-container {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><i class="fas fa-crown"></i> 高级互动寻宝大冒险</h1>
+        <p>自由选择路线，实时躲避陷阱，考验你的决策与反应能力！</p>
+    </header>
+    
+    <div class="container">
+        <div class="game-area">
+            <div class="map-container">
+                <div class="map-title">神秘岛屿探险地图 - 选择你的冒险路径</div>
+                <div class="interactive-map" id="interactiveMap">
+                    <!-- 位置节点 -->
+                    <div class="location-node" id="nodeStart" style="top: 50%; left: 10%;">
+                        <div class="location-icon">🏁</div>
+                        <div class="location-name">起始点</div>
+                    </div>
+                    
+                    <div class="location-node available" id="nodeLibrary" style="top: 20%; left: 30%;">
+                        <div class="location-icon">📚</div>
+                        <div class="location-name">古老图书馆</div>
+                    </div>
+                    
+                    <div class="location-node" id="nodeTemple" style="top: 70%; left: 30%;">
+                        <div class="location-icon">🏛️</div>
+                        <div class="location-name">神秘神庙</div>
+                    </div>
+                    
+                    <div class="location-node" id="nodeCave" style="top: 20%; left: 50%;">
+                        <div class="location-icon">🕳️</div>
+                        <div class="location-name">黑暗洞穴</div>
+                    </div>
+                    
+                    <div class="location-node" id="nodeMountain" style="top: 70%; left: 50%;">
+                        <div class="location-icon">⛰️</div>
+                        <div class="location-name">危险山脉</div>
+                    </div>
+                    
+                    <div class="location-node" id="nodeRuins" style="top: 40%; left: 70%;">
+                        <div class="location-icon">🏺</div>
+                        <div class="location-name">古代遗迹</div>
+                    </div>
+                    
+                    <div class="location-node" id="nodeTreasure" style="top: 40%; left: 90%;">
+                        <div class="location-icon">💎</div>
+                        <div class="location-name">宝藏密室</div>
+                    </div>
+                    
+                    <!-- 路径 -->
+                    <div class="path" id="path1"></div>
+                    <div class="path" id="path2"></div>
+                    <div class="path" id="path3"></div>
+                    <div class="path" id="path4"></div>
+                    <div class="path" id="path5"></div>
+                    <div class="path" id="path6"></div>
+                    
+                    <!-- 冒险者 -->
+                    <div class="adventurer" id="adventurer">🧭</div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div class="stats-container">
+                    <h3>探险者状态</h3>
+                    <div class="stat">
+                        <span>生命值:</span>
+                        <span class="stat-value" id="healthValue">100%</span>
+                    </div>
+                    <div class="skill-bar">
+                        <div class="skill-fill" id="healthBar"></div>
+                    </div>
+                    
+                    <div class="stat">
+                        <span>敏捷度:</span>
+                        <span class="stat-value" id="agilityValue">85%</span>
+                    </div>
+                    <div class="skill-bar">
+                        <div class="skill-fill" id="agilityBar" style="width: 85%;"></div>
+                    </div>
+                    
+                    <div class="stat">
+                        <span>智慧:</span>
+                        <span class="stat-value" id="wisdomValue">70%</span>
+                    </div>
+                    <div class="skill-bar">
+                        <div class="skill-fill" id="wisdomBar" style="width: 70%;"></div>
+                    </div>
+                    
+                    <div class="stat">
+                        <span>当前积分:</span>
+                        <span class="stat-value" id="scoreValue">0</span>
+                    </div>
+                </div>
+                
+                <div class="action-container">
+                    <h3 class="action-title" id="actionTitle">选择你的行动</h3>
+                    <div class="action-content" id="actionContent">
+                        <p id="locationDescription">点击地图上的可用位置开始你的冒险！</p>
+                        
+                        <!-- 谜题进度条 -->
+                        <div class="puzzle-progress" id="puzzleProgress" style="display: none;">
+                            <div class="puzzle-progress-bar" id="puzzleProgressBar"></div>
+                        </div>
+                        
+                        <div class="minigame-container" id="minigameContainer" style="display: none;">
+                            <div class="player-avatar" id="playerAvatar"></div>
+                        </div>
+                        <div class="decision-container" id="decisionContainer" style="display: none;">
+                            <!-- 决策选项将由JavaScript动态生成 -->
+                        </div>
+                        <button class="action-button" id="actionButton" disabled>开始行动</button>
+                    </div>
+                </div>
+                
+                <div class="log-container">
+                    <h3>探险日志</h3>
+                    <div class="log" id="log"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="success-screen" id="successScreen">
+            <h2 class="success-title">恭喜！你找到了宝藏！</h2>
+            <div class="treasure-img">🏆</div>
+            <p>你的勇气和智慧赢得了传说中的宝藏！</p>
+            <p>最终积分: <span id="finalScore">0</span></p>
+            <button class="action-button" id="restartButton">再次冒险</button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态管理
+        class AdventureGame {
+            constructor() {
+                this.currentLocation = 'start';
+                this.visitedLocations = new Set(['start']);
+                this.availableLocations = new Set(['library', 'temple']);
+                this.completedLocations = new Set();
+                this.health = 100;
+                this.agility = 85;
+                this.wisdom = 70;
+                this.score = 0;
+                this.isActionActive = false;
+                this.minigameActive = false;
+                this.obstacles = [];
+                this.obstacleSpeed = 3;
+                this.playerY = 0;
+                this.jumpVelocity = 0;
+                this.isJumping = false;
+                
+                // 每个地点的挑战进度
+                this.locationProgress = {
+                    library: { solved: 0, required: 3 }, // 需要解答3个谜题
+                    temple: { completed: false },
+                    cave: { completed: false },
+                    mountain: { completed: false },
+                    ruins: { completed: false }
+                };
+                
+                this.locationData = {
+                    start: { name: '起始点', description: '你的冒险从这里开始。选择一条路径前进！' },
+                    library: { 
+                        name: '古老图书馆', 
+                        description: '这里藏有古老的书籍和地图。解答3个谜题来获得关键线索。',
+                        action: 'search',
+                        challenge: 'puzzle'
+                    },
+                    temple: { 
+                        name: '神秘神庙', 
+                        description: '这座神庙充满了陷阱和谜题。小心行事！',
+                        action: 'explore',
+                        challenge: 'minigame'
+                    },
+                    cave: { 
+                        name: '黑暗洞穴', 
+                        description: '洞穴中黑暗而危险，但可能藏有宝藏。',
+                        action: 'navigate',
+                        challenge: 'minigame'
+                    },
+                    mountain: { 
+                        name: '危险山脉', 
+                        description: '陡峭的山脉充满挑战，但高处可能有好视野。',
+                        action: 'climb',
+                        challenge: 'minigame'
+                    },
+                    ruins: { 
+                        name: '古代遗迹', 
+                        description: '这些遗迹中可能藏有通往宝藏的关键。',
+                        action: 'investigate',
+                        challenge: 'minigame'
+                    },
+                    treasure: { 
+                        name: '宝藏密室', 
+                        description: '传说中的宝藏就在眼前！',
+                        action: 'claim'
+                    }
+                };
+                
+                this.connections = {
+                    start: ['library', 'temple'],
+                    library: ['cave', 'ruins'],
+                    temple: ['mountain', 'ruins'],
+                    cave: ['ruins'],
+                    mountain: ['ruins'],
+                    ruins: ['treasure'],
+                    treasure: []
+                };
+                
+                this.puzzles = [
+                    {
+                        question: "我拥有城市，但没有房屋；我拥有森林，但没有树木；我拥有河流，但没有水。我是什么？",
+                        options: ["地图", "梦境", "画作", "记忆"],
+                        answer: 0
+                    },
+                    {
+                        question: "什么东西越洗越脏？",
+                        options: ["水", "衣服", "肥皂", "空气"],
+                        answer: 0
+                    },
+                    {
+                        question: "什么东西可以装满一个房间，但又不占任何空间？",
+                        options: ["光", "声音", "气味", "思想"],
+                        answer: 0
+                    },
+                    {
+                        question: "什么东西打破了才能用？",
+                        options: ["鸡蛋", "记录", "沉默", "规则"],
+                        answer: 0
+                    },
+                    {
+                        question: "什么东西有头有尾，但没有身体？",
+                        options: ["硬币", "蛇", "故事", "河流"],
+                        answer: 2
+                    }
+                ];
+            }
+            
+            moveToLocation(locationId) {
+                if (!this.availableLocations.has(locationId)) return false;
+                
+                this.currentLocation = locationId;
+                this.visitedLocations.add(locationId);
+                
+                this.addLogEntry(`到达了${this.locationData[locationId].name}`);
+                this.updateMap();
+                this.updateActionPanel();
+                
+                return true;
+            }
+            
+            startAction() {
+                const location = this.locationData[this.currentLocation];
+                this.isActionActive = true;
+                
+                if (location.challenge === 'minigame') {
+                    this.startMinigame();
+                } else if (location.challenge === 'puzzle') {
+                    this.startPuzzle();
+                } else if (location.action === 'claim') {
+                    this.claimTreasure();
+                }
+            }
+            
+            startPuzzle() {
+                // 显示进度条
+                document.getElementById('puzzleProgress').style.display = 'block';
+                this.updatePuzzleProgress();
+                
+                // 从尚未解答的谜题中随机选择
+                const availablePuzzles = this.puzzles.filter((_, index) => 
+                    !this.locationProgress[this.currentLocation].solvedPuzzles || 
+                    !this.locationProgress[this.currentLocation].solvedPuzzles.includes(index)
+                );
+                
+                if (availablePuzzles.length === 0) {
+                    // 所有谜题都已解答，完成该地点
+                    this.completeLocation();
+                    return;
+                }
+                
+                const puzzle = availablePuzzles[Math.floor(Math.random() * availablePuzzles.length)];
+                
+                document.getElementById('locationDescription').textContent = 
+                    `谜题 ${this.locationProgress[this.currentLocation].solved + 1}/${this.locationProgress[this.currentLocation].required}: ${puzzle.question}`;
+                
+                const decisionContainer = document.getElementById('decisionContainer');
+                decisionContainer.innerHTML = '';
+                decisionContainer.style.display = 'flex';
+                
+                puzzle.options.forEach((option, index) => {
+                    const optionElement = document.createElement('div');
+                    optionElement.className = 'decision-option';
+                    optionElement.textContent = option;
+                    optionElement.onclick = () => this.checkPuzzleAnswer(index === puzzle.answer, puzzle);
+                    decisionContainer.appendChild(optionElement);
+                });
+                
+                document.getElementById('actionButton').style.display = 'none';
+            }
+            
+            checkPuzzleAnswer(isCorrect, puzzle) {
+                if (isCorrect) {
+                    this.locationProgress[this.currentLocation].solved++;
+                    this.wisdom += 5;
+                    if (this.wisdom > 100) this.wisdom = 100;
+                    this.score += 20;
+                    
+                    // 记录已解答的谜题
+                    if (!this.locationProgress[this.currentLocation].solvedPuzzles) {
+                        this.locationProgress[this.currentLocation].solvedPuzzles = [];
+                    }
+                    this.locationProgress[this.currentLocation].solvedPuzzles.push(this.puzzles.indexOf(puzzle));
+                    
+                    this.addLogEntry(`谜题解答正确！智慧+5，获得20积分。 (${this.locationProgress[this.currentLocation].solved}/${this.locationProgress[this.currentLocation].required})`, 'success');
+                    
+                    this.updatePuzzleProgress();
+                    
+                    // 检查是否完成所有 required 谜题
+                    if (this.locationProgress[this.currentLocation].solved >= this.locationProgress[this.currentLocation].required) {
+                        this.completeLocation();
+                    } else {
+                        // 继续下一个谜题
+                        setTimeout(() => {
+                            this.startPuzzle();
+                        }, 1000);
+                    }
+                } else {
+                    this.wisdom -= 3;
+                    if (this.wisdom < 0) this.wisdom = 0;
+                    this.addLogEntry('谜题解答错误！智慧-3。', 'error');
+                    
+                    // 可以重试
+                    document.getElementById('actionButton').style.display = 'block';
+                    document.getElementById('actionButton').textContent = '继续解答';
+                    document.getElementById('actionButton').disabled = false;
+                    document.getElementById('decisionContainer').style.display = 'none';
+                }
+                
+                this.updateStats();
+            }
+            
+            updatePuzzleProgress() {
+                const progress = (this.locationProgress[this.currentLocation].solved / this.locationProgress[this.currentLocation].required) * 100;
+                document.getElementById('puzzleProgressBar').style.width = `${progress}%`;
+            }
+            
+            completeLocation() {
+                this.completedLocations.add(this.currentLocation);
+                this.addLogEntry(`成功完成${this.locationData[this.currentLocation].name}的挑战！获得50积分奖励。`, 'success');
+                this.score += 50;
+                
+                // 解锁下一个地点
+                this.availableLocations.clear();
+                if (this.connections[this.currentLocation]) {
+                    this.connections[this.currentLocation].forEach(nextLoc => {
+                        this.availableLocations.add(nextLoc);
+                    });
+                }
+                
+                this.completeAction(true);
+                this.updateMap();
+                this.updateStats();
+            }
+            
+            // ... 其他方法保持不变 ...
+            
+            startMinigame() {
+                this.minigameActive = true;
+                this.obstacles = [];
+                this.playerY = 0;
+                this.jumpVelocity = 0;
+                this.isJumping = false;
+                this.obstacleSpeed = 3;
+                
+                document.getElementById('minigameContainer').style.display = 'block';
+                document.getElementById('puzzleProgress').style.display = 'none';
+                document.getElementById('actionButton').textContent = '准备躲避';
+                document.getElementById('actionButton').disabled = true;
+                
+                this.addLogEntry('迷你游戏开始！使用空格键跳跃躲避障碍物！');
+                
+                // 开始生成障碍物
+                this.obstacleInterval = setInterval(() => {
+                    this.generateObstacle();
+                }, 1500);
+                
+                // 开始游戏循环
+                this.gameLoop = setInterval(() => {
+                    this.updateMinigame();
+                }, 30);
+            }
+            
+            generateObstacle() {
+                const obstacle = {
+                    x: 300,
+                    y: Math.random() > 0.5 ? 0 : 120,
+                    width: 20,
+                    height: 30,
+                    type: Math.random() > 0.5 ? 'high' : 'low'
+                };
+                
+                this.obstacles.push(obstacle);
+            }
+            
+            updateMinigame() {
+                const gameContainer = document.getElementById('minigameContainer');
+                const player = document.getElementById('playerAvatar');
+                
+                // 更新玩家位置
+                if (this.isJumping) {
+                    this.playerY += this.jumpVelocity;
+                    this.jumpVelocity += 0.5; // 重力
+                    
+                    if (this.playerY >= 0) {
+                        this.playerY = 0;
+                        this.isJumping = false;
+                        this.jumpVelocity = 0;
+                    }
+                }
+                
+                player.style.bottom = (10 + this.playerY) + 'px';
+                
+                // 更新障碍物位置
+                this.obstacles.forEach((obstacle, index) => {
+                    obstacle.x -= this.obstacleSpeed;
+                    
+                    // 检测碰撞
+                    if (obstacle.x < 80 && obstacle.x > 50 && 
+                        ((obstacle.type === 'high' && this.playerY < 50) || 
+                         (obstacle.type === 'low' && this.playerY > 30))) {
+                        this.minigameFail();
+                        return;
+                    }
+                    
+                    // 移除超出屏幕的障碍物
+                    if (obstacle.x < -20) {
+                        this.obstacles.splice(index, 1);
+                        this.score += 10;
+                        this.updateStats();
+                    }
+                });
+                
+                // 迷你游戏成功条件：躲避10个障碍物
+                if (this.score % 100 === 0 && this.score > 0) {
+                    this.minigameSuccess();
+                }
+                
+                // 增加难度
+                if (this.score > 50) this.obstacleSpeed = 4;
+                if (this.score > 100) this.obstacleSpeed = 5;
+            }
+            
+            minigameFail() {
+                clearInterval(this.obstacleInterval);
+                clearInterval(this.gameLoop);
+                this.minigameActive = false;
+                
+                this.health -= 20;
+                if (this.health < 0) this.health = 0;
+                
+                this.addLogEntry('躲避失败！损失了20点生命值。', 'error');
+                this.updateStats();
+                this.completeAction(false);
+            }
+            
+            minigameSuccess() {
+                clearInterval(this.obstacleInterval);
+                clearInterval(this.gameLoop);
+                this.minigameActive = false;
+                
+                this.completedLocations.add(this.currentLocation);
+                this.score += 50;
+                this.addLogEntry('成功通过障碍！获得50积分，完成该地点挑战。', 'success');
+                
+                // 解锁下一个地点
+                this.availableLocations.clear();
+                if (this.connections[this.currentLocation]) {
+                    this.connections[this.currentLocation].forEach(nextLoc => {
+                        this.availableLocations.add(nextLoc);
+                    });
+                }
+                
+                this.updateStats();
+                this.completeAction(true);
+                this.updateMap();
+            }
+            
+            completeAction(success) {
+                this.isActionActive = false;
+                document.getElementById('minigameContainer').style.display = 'none';
+                document.getElementById('decisionContainer').style.display = 'none';
+                document.getElementById('puzzleProgress').style.display = 'none';
+                document.getElementById('actionButton').style.display = 'block';
+                document.getElementById('actionButton').textContent = '继续探险';
+                document.getElementById('actionButton').disabled = false;
+                
+                if (this.currentLocation === 'treasure' && success) {
+                    this.showSuccessScreen();
+                }
+            }
+            
+            claimTreasure() {
+                this.score += 200;
+                this.addLogEntry('找到了传说中的宝藏！获得200积分！', 'success');
+                this.completeAction(true);
+                this.showSuccessScreen();
+            }
+            
+            showSuccessScreen() {
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('successScreen').style.display = 'flex';
+            }
+            
+            restartGame() {
+                this.currentLocation = 'start';
+                this.visitedLocations = new Set(['start']);
+                this.availableLocations = new Set(['library', 'temple']);
+                this.completedLocations = new Set();
+                this.health = 100;
+                this.agility = 85;
+                this.wisdom = 70;
+                this.score = 0;
+                this.isActionActive = false;
+                this.minigameActive = false;
+                
+                // 重置进度
+                this.locationProgress = {
+                    library: { solved: 0, required: 3 },
+                    temple: { completed: false },
+                    cave: { completed: false },
+                    mountain: { completed: false },
+                    ruins: { completed: false }
+                };
+                
+                this.updateMap();
+                this.updateActionPanel();
+                this.updateStats();
+                this.clearLog();
+                this.addLogEntry('新的冒险开始了！选择你的路径。');
+                
+                document.getElementById('successScreen').style.display = 'none';
+            }
+            
+            updateMap() {
+                // 更新位置节点状态
+                document.querySelectorAll('.location-node').forEach(node => {
+                    const locationId = node.id.replace('node', '').toLowerCase();
+                    node.className = 'location-node';
+                    
+                    if (locationId === this.currentLocation) {
+                        node.classList.add('active');
+                    } else if (this.completedLocations.has(locationId)) {
+                        node.classList.add('completed');
+                    } else if (this.visitedLocations.has(locationId)) {
+                        node.classList.add('visited');
+                    } else if (this.availableLocations.has(locationId)) {
+                        node.classList.add('available');
+                    }
+                });
+                
+                // 更新冒险者位置
+                const currentNode = document.getElementById(`node${this.currentLocation.charAt(0).toUpperCase() + this.currentLocation.slice(1)}`);
+                if (currentNode) {
+                    const rect = currentNode.getBoundingClientRect();
+                    const mapRect = document.getElementById('interactiveMap').getBoundingClientRect();
+                    
+                    const adventurer = document.getElementById('adventurer');
+                    adventurer.style.left = (rect.left - mapRect.left + rect.width/2 - 15) + 'px';
+                    adventurer.style.top = (rect.top - mapRect.top + rect.height/2 - 15) + 'px';
+                }
+            }
+            
+            updateActionPanel() {
+                const location = this.locationData[this.currentLocation];
+                document.getElementById('actionTitle').textContent = location.name;
+                
+                if (this.completedLocations.has(this.currentLocation)) {
+                    document.getElementById('locationDescription').textContent = 
+                        `已完成${location.name}的挑战！可以选择下一个地点继续冒险。`;
+                    document.getElementById('actionButton').textContent = '继续探险';
+                    document.getElementById('actionButton').disabled = false;
+                } else {
+                    document.getElementById('locationDescription').textContent = location.description;
+                    
+                    if (this.currentLocation === 'treasure') {
+                        document.getElementById('actionButton').textContent = '获取宝藏';
+                    } else {
+                        document.getElementById('actionButton').textContent = '开始挑战';
+                    }
+                    
+                    document.getElementById('actionButton').disabled = this.isActionActive;
+                }
+            }
+            
+            updateStats() {
+                document.getElementById('healthValue').textContent = this.health + '%';
+                document.getElementById('healthBar').style.width = this.health + '%';
+                
+                document.getElementById('agilityValue').textContent = this.agility + '%';
+                document.getElementById('agilityBar').style.width = this.agility + '%';
+                
+                document.getElementById('wisdomValue').textContent = this.wisdom + '%';
+                document.getElementById('wisdomBar').style.width = this.wisdom + '%';
+                
+                document.getElementById('scoreValue').textContent = this.score;
+                
+                // 根据状态改变颜色
+                document.getElementById('healthBar').style.background = 
+                    this.health > 70 ? 'linear-gradient(90deg, #2ecc71, #27ae60)' :
+                    this.health > 30 ? 'linear-gradient(90deg, #f39c12, #e67e22)' :
+                    'linear-gradient(90deg, #e74c3c, #c0392b)';
+            }
+            
+            addLogEntry(message, type = 'info') {
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                if (type === 'error') {
+                    logEntry.style.borderLeftColor = '#e74c3c';
+                    logEntry.style.background = 'rgba(231, 76, 60, 0.1)';
+                } else if (type === 'success') {
+                    logEntry.style.borderLeftColor = '#2ecc71';
+                    logEntry.style.background = 'rgba(46, 204, 113, 0.1)';
+                }
+                
+                logEntry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+                document.getElementById('log').appendChild(logEntry);
+                document.getElementById('log').scrollTop = document.getElementById('log').scrollHeight;
+            }
+            
+            clearLog() {
+                document.getElementById('log').innerHTML = '';
+            }
+        }
+
+        // 初始化游戏
+        const game = new AdventureGame();
+        
+        // 设置事件监听器
+        document.addEventListener('DOMContentLoaded', function() {
+            // 位置节点点击事件
+            document.querySelectorAll('.location-node').forEach(node => {
+                node.addEventListener('click', function() {
+                    if (this.classList.contains('available')) {
+                        const locationId = this.id.replace('node', '').toLowerCase();
+                        game.moveToLocation(locationId);
+                    }
+                });
+            });
+            
+            // 行动按钮事件
+            document.getElementById('actionButton').addEventListener('click', function() {
+                if (game.currentLocation === 'treasure' && !game.isActionActive) {
+                    game.claimTreasure();
+                } else if (!game.isActionActive && !game.completedLocations.has(game.currentLocation)) {
+                    game.startAction();
+                } else {
+                    game.completeAction(false);
+                }
+            });
+            
+            // 重新开始按钮事件
+            document.getElementById('restartButton').addEventListener('click', function() {
+                game.restartGame();
+            });
+            
+            // 键盘控制迷你游戏
+            document.addEventListener('keydown', function(event) {
+                if (game.minigameActive && event.code === 'Space' && !game.isJumping) {
+                    game.isJumping = true;
+                    game.jumpVelocity = -12;
+                }
+            });
+            
+            // 初始更新
+            game.updateMap();
+            game.updateStats();
+            game.addLogEntry('欢迎来到高级互动寻宝游戏！点击地图上的可用位置开始冒险。');
+        });
+    </script>
+</body>
+</html>
